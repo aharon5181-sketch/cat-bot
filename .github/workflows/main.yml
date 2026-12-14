@@ -1,0 +1,21 @@
+name: Run Bot
+on:
+  schedule:
+    - cron: '*/15 * * * *' # רץ כל 15 דקות
+  workflow_dispatch: # מאפשר להריץ ידנית
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v3
+      - name: Set up Python
+        uses: actions/setup-python@v4
+        with:
+          python-version: '3.9'
+      - name: Install dependencies
+        run: pip install requests
+      - name: Run bot
+        env:
+          WEBHOOK_URL: ${{ secrets.WEBHOOK_URL }}
+        run: python bot.py
