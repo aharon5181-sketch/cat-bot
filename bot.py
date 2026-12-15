@@ -1,43 +1,82 @@
 import requests
 import os
+import re
 import dropbox
 
-def run_bot():
+def get_dropbox_client():
     raw_token = os.environ['DROPBOX_TOKEN']
-    clean_token = "".join([c for c in raw_token if ord(c) < 128])
-    dbx = dropbox.Dropbox(clean_token)
-    
-    response = requests.get("https://black-cat.thechats.click/api/messages")
+    clean_token = "".join(c for c in raw_token if ord(c) < 128).strip()
+    return dropbox.Dropbox(clean_token)
+
+def get_existing_ids(webhook_url):
+    try:
+        res = requests.get(webhook_url, timeout=15)
+        if res.status_code == 200:
+            return set(str(x) for x in res.json())
+    except Exception as e:
+        print(f"Warning: could not fetch existing IDs: {e}")
+    return set()
+
+def upload_to_dropbox(dbx, media_url, filename):
+    content = requests.get(media_url, timeout=30).content
+    dbx.files_upload(content, filename, mode=dropbox.files.WriteMode.overwrite)
+    try:
+        shared_link = dbx.sharing_create_shared_link(filename).url
+    except Exception:
+        links = dbx.sharing_list_shared_links(path=filename).links
+        shared_link = links[0].url
+
+    if "dl=1" in shared_link:
+        return shared_link.replace("dl=1", "dl=0")
+    if "dl=0" not in shared_link:
+        sep = "&" if "?" in shared_link else "?"
+        return f"{shared_link}{sep}dl=0"
+    return shared_link
+
+def run_bot():
+    webhook_url = os.environ['WEBHOOK_URL'].strip()
+    dbx = get_dropbox_client()
+
+    existing_ids = get_existing_ids(webhook_url)
+    print(f"Loaded {len(existing_ids)} existing IDs from Sheets.")
+
+    response = requests.get("https://black-cat.thechats.click/api/messages", timeout=15)
     messages = response.json()
-    messages.reverse()
-    
+    messages.reverse()  # מהישן לחדש
+
     for msg in messages:
-        text = msg.get('text', '')
-        if "video-embedded#" in text:
-            video_url = text.split('(')[1].split(')')[0]
-            filename = f"/video_{msg['id']}.mp4"
-            
-            # העלאה לדרופבוקס
-            video_content = requests.get(video_url).content
-            dbx.files_upload(video_content, filename, mode=dropbox.files.WriteMode.overwrite)
-            
-            # יצירת לינק
+        msg_id = str(msg.get('id', ''))
+        if not msg_id or msg.get('deleted') or msg_id in existing_ids:
+            continue
+
+        raw_text = msg.get('text', '')
+        # ניקוי אמיתי של כל קישורי ה-video/image מהתיאור
+        clean_text = re.sub(r'\[[^\]]*\]\([^\)]*\)', '', raw_text).strip()
+
+        media_link = ""
+        media_type = ""
+
+        # חיפוש סרטון או תמונה בהודעה
+        match = re.search(r'\[(video|image)-embedded#\]\((https?://[^\s\)]+)\)', raw_text)
+        if match:
+            media_type = match.group(1)
+            media_url = match.group(2)
+            ext = "mp4" if media_type == "video" else "jpg"
+            filename = f"/{media_type}_{msg_id}.{ext}"
             try:
-                shared_link = dbx.sharing_create_shared_link(filename).url
-            except:
-                links = dbx.sharing_list_shared_links(path=filename).links
-                shared_link = links[0].url
-            
-            direct_link = shared_link.replace("dl=0", "dl=0")
-            if "dl=1" in direct_link:
-                direct_link = direct_link.replace("dl=1", "dl=0")
-            
-            # שליחה לשיטס
-            requests.post(os.environ['WEBHOOK_URL'], json={
-                "text": text, 
-                "video_link": direct_link,
-                "id": msg['id']
-            })
+                print(f"Uploading {filename}...")
+                media_link = upload_to_dropbox(dbx, media_url, filename)
+            except Exception as e:
+                print(f"Error uploading {msg_id}: {e}")
+
+        payload = {
+            "text": clean_text if clean_text else "(ללא טקסט)",
+            "media_link": media_link,
+            "media_type": media_type,
+            "id": msg_id
+        }
+        res = requests.post(webhook_url, json=payload, timeout=15)
+        print(f"Sent ID {msg_id} -> Sheets: {res.status_code} ({res.text[:30]})")
 
 if __name__ == "__main__":
     run_bot()
