@@ -1,7 +1,6 @@
 import requests
 import os
 import dropbox
-import json
 
 def run_bot():
     raw_token = os.environ['DROPBOX_TOKEN']
@@ -22,23 +21,23 @@ def run_bot():
             video_content = requests.get(video_url).content
             dbx.files_upload(video_content, filename, mode=dropbox.files.WriteMode.overwrite)
             
-            # יצירת לינק לצפייה
+            # יצירת לינק
             try:
                 shared_link = dbx.sharing_create_shared_link(filename).url
             except:
                 links = dbx.sharing_list_shared_links(path=filename).links
                 shared_link = links[0].url
             
-            direct_link = shared_link.replace("dl=1", "dl=0")
+            direct_link = shared_link.replace("dl=0", "dl=0")
+            if "dl=1" in direct_link:
+                direct_link = direct_link.replace("dl=1", "dl=0")
             
-            # שליחה ל-Google Sheets
-            payload = {
+            # שליחה לשיטס
+            requests.post(os.environ['WEBHOOK_URL'], json={
                 "text": text, 
                 "video_link": direct_link,
-                "id": str(msg['id'])
-            }
-            res = requests.post(os.environ['WEBHOOK_URL'], json=payload)
-            print(f"Sheets response: {res.status_code}")
+                "id": msg['id']
+            })
 
 if __name__ == "__main__":
     run_bot()
