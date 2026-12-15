@@ -3,7 +3,8 @@ import os
 import dropbox
 
 def run_bot():
-    dbx = dropbox.Dropbox(os.environ['DROPBOX_TOKEN'])
+    dbx = dropbox.Dropbox(os.environ['DROPBOX_TOKEN'].strip())
+
     response = requests.get("https://black-cat.thechats.click/api/messages")
     messages = response.json()
     
