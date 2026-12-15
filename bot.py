@@ -3,12 +3,11 @@ import os
 import dropbox
 
 def run_bot():
-    # ניקוי אגרסיבי של ה-Token מכל תו לא רצוי
-raw_token = os.environ['DROPBOX_TOKEN']
-clean_token = "".join([c for c in raw_token if ord(c) < 128])
-dbx = dropbox.Dropbox(clean_token)
-
-
+    # הנה הניקוי של ה-Token עם הרווחים הנכונים:
+    raw_token = os.environ['DROPBOX_TOKEN']
+    clean_token = "".join([c for c in raw_token if ord(c) < 128])
+    dbx = dropbox.Dropbox(clean_token)
+    
     response = requests.get("https://black-cat.thechats.click/api/messages")
     messages = response.json()
     
