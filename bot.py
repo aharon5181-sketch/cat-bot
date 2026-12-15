@@ -4,6 +4,11 @@ import dropbox
 import json
 
 def run_bot():
+    url = os.environ.get('WEBHOOK_URL')
+    print(f"DEBUG: Using Webhook URL: {url}") # זה ידפיס את הלינק ב-Logs של גיטהאב
+    if not url:
+        print("ERROR: WEBHOOK_URL is missing!")
+        return
     raw_token = os.environ['DROPBOX_TOKEN']
     clean_token = "".join([c for c in raw_token if ord(c) < 128])
     dbx = dropbox.Dropbox(clean_token)
