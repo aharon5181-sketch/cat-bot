@@ -14,7 +14,7 @@ jobs:
         with:
           python-version: '3.12'
       - name: Install dependencies
-        run: pip install requests beautifulsoup4
+        run: pip install requests dropbox
       - name: Run bot
         env:
           WEBHOOK_URL: ${{ secrets.WEBHOOK_URL }}
