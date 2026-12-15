@@ -12,10 +12,11 @@ jobs:
       - name: Check time
         id: check_time
         run: |
-          HOUR=$(date +%H)
+          HOUR=$(TZ="Asia/Jerusalem" date +%-H)
+          echo "Israel hour: $HOUR"
           if [ "${{ github.event_name }}" == "workflow_dispatch" ]; then
             echo "run=true" >> $GITHUB_OUTPUT
-          elif [ "$HOUR" -ge 6 ] && [ "$HOUR" -lt 20 ]; then
+          elif [ "$HOUR" -ge 8 ] || [ "$HOUR" -lt 1 ]; then
             echo "run=true" >> $GITHUB_OUTPUT
           else
             echo "run=false" >> $GITHUB_OUTPUT
