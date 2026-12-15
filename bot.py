@@ -26,8 +26,18 @@ def run_bot():
             video_content = requests.get(video_url).content
             dbx.files_upload(video_content, filename, mode=dropbox.files.WriteMode.overwrite)
             
-            shared_link = dbx.sharing_create_shared_link(filename).url
+                        # העלאה לדרופבוקס
+            dbx.files_upload(video_content, filename, mode=dropbox.files.WriteMode.overwrite)
+            
+            # התיקון: ניסיון ליצור לינק, ואם הוא קיים - שליפת הלינק הקיים
+            try:
+                shared_link = dbx.sharing_create_shared_link(filename).url
+            except:
+                links = dbx.sharing_list_shared_links(path=filename).links
+                shared_link = links[0].url
+            
             direct_link = shared_link.replace("dl=0", "dl=1")
+
             
             print(f"Sending to Sheets: {direct_link}")
             res = requests.post(os.environ['WEBHOOK_URL'], json={
