@@ -3,10 +3,16 @@ import os
 import re
 import dropbox
 
+def clean_env(name):
+    val = os.environ[name]
+    return "".join(c for c in val if ord(c) < 128).strip()
+
 def get_dropbox_client():
-    raw_token = os.environ['DROPBOX_TOKEN']
-    clean_token = "".join(c for c in raw_token if ord(c) < 128).strip()
-    return dropbox.Dropbox(clean_token)
+    return dropbox.Dropbox(
+        oauth2_refresh_token=clean_env('DROPBOX_REFRESH_TOKEN'),
+        app_key=clean_env('DROPBOX_APP_KEY'),
+        app_secret=clean_env('DROPBOX_APP_SECRET')
+    )
 
 def get_existing_ids(webhook_url):
     try:
@@ -34,7 +40,7 @@ def upload_to_dropbox(dbx, media_url, filename):
     return shared_link
 
 def run_bot():
-    webhook_url = os.environ['WEBHOOK_URL'].strip()
+    webhook_url = clean_env('WEBHOOK_URL')
     dbx = get_dropbox_client()
 
     existing_ids = get_existing_ids(webhook_url)
@@ -50,13 +56,11 @@ def run_bot():
             continue
 
         raw_text = msg.get('text', '')
-        # ניקוי אמיתי של כל קישורי ה-video/image מהתיאור
         clean_text = re.sub(r'\[[^\]]*\]\([^\)]*\)', '', raw_text).strip()
 
         media_link = ""
         media_type = ""
 
-        # חיפוש סרטון או תמונה בהודעה
         match = re.search(r'\[(video|image)-embedded#\]\((https?://[^\s\)]+)\)', raw_text)
         if match:
             media_type = match.group(1)
