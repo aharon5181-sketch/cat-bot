@@ -18,4 +18,5 @@ jobs:
       - name: Run bot
         env:
           DROPBOX_TOKEN: ${{ secrets.DROPBOX_TOKEN }}
+          WEBHOOK_URL: ${{ secrets.WEBHOOK_URL }}
         run: python bot.py
