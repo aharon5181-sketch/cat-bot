@@ -1,7 +1,7 @@
 name: Run Bot
 on:
   schedule:
-    - cron: '*/15 * * * *' # רץ כל 15 דקות
+    - cron: '*/30 * * * *' # רץ כל 30 דקות
   workflow_dispatch: # מאפשר להריץ ידנית
 
 jobs:
