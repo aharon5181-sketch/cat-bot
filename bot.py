@@ -8,13 +8,17 @@ def run_bot():
     clean_token = "".join([c for c in raw_token if ord(c) < 128])
     dbx = dropbox.Dropbox(clean_token)
     
+    print("Fetching messages from site...")
     response = requests.get("https://black-cat.thechats.click/api/messages")
     messages = response.json()
+    print(f"Found {len(messages)} messages.")
+    
     messages.reverse()
     
     for msg in messages:
         text = msg.get('text', '')
         if "video-embedded#" in text:
+            print(f"Found video in message ID: {msg['id']}")
             video_url = text.split('(')[1].split(')')[0]
             filename = f"/video_{msg['id']}.mp4"
             
@@ -26,10 +30,15 @@ def run_bot():
             direct_link = shared_link.replace("dl=0", "dl=1")
             
             print(f"Sending to Sheets: {direct_link}")
-            # שליחה ל-Google Sheets
             res = requests.post(os.environ['WEBHOOK_URL'], json={
                 "text": text, 
                 "video_link": direct_link,
                 "id": msg['id']
             })
             print(f"Sheets response: {res.status_code}")
+        else:
+            # נדפיס רק את ה-ID כדי לדעת שהוא עובר על ההודעות
+            pass 
+
+if __name__ == "__main__":
+    run_bot()
