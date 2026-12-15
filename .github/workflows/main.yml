@@ -1,22 +1,44 @@
 name: Run Bot
+
 on:
   schedule:
-    - cron: '*/30 * * * *' # רץ כל 30 דקות
-  workflow_dispatch: # מאפשר להריץ ידנית
+    - cron: '*/30 * * * *'
+  workflow_dispatch:
 
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v3
+      - name: Check time
+        id: check_time
+        run: |
+          HOUR=$(date +%H)
+          if [ "${{ github.event_name }}" == "workflow_dispatch" ]; then
+            echo "run=true" >> $GITHUB_OUTPUT
+          elif [ "$HOUR" -ge 6 ] && [ "$HOUR" -lt 20 ]; then
+            echo "run=true" >> $GITHUB_OUTPUT
+          else
+            echo "run=false" >> $GITHUB_OUTPUT
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.check_time.outputs.run == 'true'
+
       - name: Set up Python
-        uses: actions/setup-python@v4
+        if: steps.check_time.outputs.run == 'true'
+        uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+
       - name: Install dependencies
+        if: steps.check_time.outputs.run == 'true'
         run: pip install requests dropbox
+
       - name: Run bot
+        if: steps.check_time.outputs.run == 'true'
         env:
-          DROPBOX_TOKEN: ${{ secrets.DROPBOX_TOKEN }}
+          DROPBOX_APP_KEY: ${{ secrets.DROPBOX_APP_KEY }}
+          DROPBOX_APP_SECRET: ${{ secrets.DROPBOX_APP_SECRET }}
+          DROPBOX_REFRESH_TOKEN: ${{ secrets.DROPBOX_REFRESH_TOKEN }}
           WEBHOOK_URL: ${{ secrets.WEBHOOK_URL }}
         run: python bot.py
