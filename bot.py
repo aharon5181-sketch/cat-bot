@@ -38,14 +38,12 @@ def run_bot():
             direct_link = shared_link.replace("dl=1", "dl=0")
             
             # 3. שליחה ל-Google Sheets (פורמט data)
-            payload = {
+             payload = {
                 "text": text, 
                 "video_link": direct_link,
                 "id": str(msg['id'])
             }
-            
-            print(f"Sending to Sheets: {direct_link}")
-            res = requests.post(os.environ['WEBHOOK_URL'], data=payload)
+            res = requests.post(os.environ['WEBHOOK_URL'], json=payload)
             print(f"Sheets response: {res.status_code}")
 
 if __name__ == "__main__":
