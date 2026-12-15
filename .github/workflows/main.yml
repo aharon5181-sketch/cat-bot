@@ -17,5 +17,5 @@ jobs:
         run: pip install requests dropbox
       - name: Run bot
         env:
-          WEBHOOK_URL: ${{ secrets.WEBHOOK_URL }}
+          DROPBOX_TOKEN: ${{ secrets.DROPBOX_TOKEN }}
         run: python bot.py
